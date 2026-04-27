@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import Icon from '@/components/ui/icon';
 
-type Section = 'home' | 'download' | 'install' | 'docs' | 'requirements' | 'troubleshoot';
+type Section = 'home' | 'download' | 'install' | 'docs' | 'requirements' | 'troubleshoot' | 'admin';
+
+const ADMIN_AUTH_URL = 'https://functions.poehali.dev/e42f1711-26e4-4319-a637-9f4b31cb2751';
 
 const VERSIONS = [
   {
@@ -221,13 +223,14 @@ const colorMap: Record<string, string> = {
 
 // ─── NAVBAR ────────────────────────────────────────────────────────────────────
 function NavBar({ active, setActive }: { active: Section; setActive: (s: Section) => void }) {
-  const navItems: { id: Section; label: string; icon: string }[] = [
+  const navItems: { id: Section; label: string; icon: string; admin?: boolean }[] = [
     { id: 'home', label: 'Главная', icon: 'Home' },
     { id: 'download', label: 'Загрузка', icon: 'Download' },
     { id: 'install', label: 'Установка', icon: 'Terminal' },
     { id: 'docs', label: 'Документация', icon: 'FileText' },
     { id: 'requirements', label: 'Требования', icon: 'Server' },
     { id: 'troubleshoot', label: 'Поддержка', icon: 'Wrench' },
+    { id: 'admin', label: 'Admin', icon: 'Lock', admin: true },
   ];
 
   return (
@@ -250,11 +253,17 @@ function NavBar({ active, setActive }: { active: Section; setActive: (s: Section
           <button
             key={item.id}
             onClick={() => setActive(item.id)}
-            className="flex items-center gap-1.5 px-3 py-2.5 text-xs font-orbitron tracking-wide transition-all duration-200"
+            className="flex items-center gap-1.5 px-3 py-2.5 font-orbitron tracking-wide transition-all duration-200"
             style={{
-              color: active === item.id ? 'var(--neon-cyan)' : 'rgba(180,220,220,0.35)',
-              background: active === item.id ? 'rgba(0,255,255,0.06)' : 'transparent',
-              borderBottom: active === item.id ? '1px solid var(--neon-cyan)' : '1px solid transparent',
+              color: item.admin
+                ? active === item.id ? 'var(--neon-purple)' : 'rgba(191,0,255,0.45)'
+                : active === item.id ? 'var(--neon-cyan)' : 'rgba(180,220,220,0.35)',
+              background: active === item.id
+                ? item.admin ? 'rgba(191,0,255,0.07)' : 'rgba(0,255,255,0.06)'
+                : 'transparent',
+              borderBottom: active === item.id
+                ? item.admin ? '1px solid var(--neon-purple)' : '1px solid var(--neon-cyan)'
+                : '1px solid transparent',
               fontSize: '0.65rem',
             }}
           >
@@ -804,6 +813,209 @@ function TroubleshootSection() {
   );
 }
 
+// ─── ADMIN LOGIN ──────────────────────────────────────────────────────────────
+function AdminLogin({ onSuccess }: { onSuccess: (token: string) => void }) {
+  const [login, setLogin] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [showPass, setShowPass] = useState(false);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch(ADMIN_AUTH_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ login, password }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        sessionStorage.setItem('admin_token', data.token);
+        onSuccess(data.token);
+      } else {
+        setError(data.error || 'Неверный логин или пароль');
+      }
+    } catch {
+      setError('Ошибка соединения с сервером');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center px-6 pt-14">
+      <div className="w-full max-w-sm">
+        <div className="text-center mb-10">
+          <div className="w-14 h-14 mx-auto mb-5 flex items-center justify-center" style={{ background: 'rgba(0,255,255,0.07)', border: '1px solid rgba(0,255,255,0.3)', borderRadius: 3 }}>
+            <Icon name="Lock" size={24} className="neon-text-cyan" />
+          </div>
+          <h2 className="font-orbitron text-lg font-bold neon-text-cyan tracking-widest mb-1">ADMIN ACCESS</h2>
+          <p className="font-roboto text-xs" style={{ color: 'rgba(0,255,255,0.35)' }}>NeuroBuilder Pro · Панель управления</p>
+        </div>
+
+        <form onSubmit={submit} className="card-cyber p-7 space-y-4" style={{ borderRadius: 3 }}>
+          <div>
+            <div className="font-mono-custom text-xs mb-2" style={{ color: 'rgba(0,255,255,0.4)' }}>ЛОГИН</div>
+            <input
+              type="text"
+              value={login}
+              onChange={e => setLogin(e.target.value)}
+              autoComplete="username"
+              className="w-full px-4 py-3 font-roboto text-sm outline-none transition-all duration-200"
+              style={{ background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(0,255,255,0.2)', color: 'rgba(180,220,220,0.9)', borderRadius: 2 }}
+              onFocus={e => e.target.style.borderColor = 'rgba(0,255,255,0.6)'}
+              onBlur={e => e.target.style.borderColor = 'rgba(0,255,255,0.2)'}
+            />
+          </div>
+
+          <div>
+            <div className="font-mono-custom text-xs mb-2" style={{ color: 'rgba(0,255,255,0.4)' }}>ПАРОЛЬ</div>
+            <div className="relative">
+              <input
+                type={showPass ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="w-full px-4 py-3 pr-11 font-roboto text-sm outline-none transition-all duration-200"
+                style={{ background: 'rgba(0,0,0,0.45)', border: '1px solid rgba(0,255,255,0.2)', color: 'rgba(180,220,220,0.9)', borderRadius: 2 }}
+                onFocus={e => e.target.style.borderColor = 'rgba(0,255,255,0.6)'}
+                onBlur={e => e.target.style.borderColor = 'rgba(0,255,255,0.2)'}
+              />
+              <button type="button" onClick={() => setShowPass(v => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2"
+                style={{ color: 'rgba(0,255,255,0.35)' }}>
+                <Icon name={showPass ? 'EyeOff' : 'Eye'} size={15} />
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2 p-3 font-roboto text-xs" style={{ background: 'rgba(255,60,60,0.08)', border: '1px solid rgba(255,60,60,0.3)', borderRadius: 2, color: '#ff6060' }}>
+              <Icon name="AlertCircle" size={13} />
+              {error}
+            </div>
+          )}
+
+          <button type="submit" disabled={loading || !login || !password}
+            className="w-full py-3.5 font-orbitron text-xs tracking-widest flex items-center justify-center gap-2 transition-all duration-200 mt-2"
+            style={{ border: '1px solid var(--neon-cyan)', background: loading ? 'rgba(0,255,255,0.03)' : 'rgba(0,255,255,0.1)', color: 'var(--neon-cyan)', borderRadius: 2, cursor: loading || !login || !password ? 'not-allowed' : 'pointer', opacity: !login || !password ? 0.5 : 1 }}
+          >
+            {loading ? <><Icon name="Loader" size={13} className="animate-spin" /> ПРОВЕРКА...</> : <><Icon name="LogIn" size={13} /> ВОЙТИ</>}
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ─── ADMIN PANEL ──────────────────────────────────────────────────────────────
+function AdminPanel({ onLogout }: { onLogout: () => void }) {
+  const stats = [
+    { icon: 'Download', label: 'Скачиваний', value: '—', color: 'cyan' },
+    { icon: 'Users', label: 'Пользователей', value: '—', color: 'purple' },
+    { icon: 'Heart', label: 'Взносы ФРИА', value: '—', color: 'green' },
+    { icon: 'Activity', label: 'Активных лицензий', value: '—', color: 'cyan' },
+  ];
+
+  const actions = [
+    { icon: 'Upload', label: 'Загрузить дистрибутив', desc: 'Добавить файлы для скачивания (Windows / Linux / macOS)', color: 'cyan' },
+    { icon: 'Link', label: 'Настроить ссылки скачивания', desc: 'Указать прямые URL для каждой версии и ОС', color: 'cyan' },
+    { icon: 'CreditCard', label: 'Платёжный шлюз', desc: 'Настроить Stripe, ЮKassa или другой шлюз для ФРИА', color: 'purple' },
+    { icon: 'Bell', label: 'Уведомления', desc: 'Настроить оповещения о новых скачиваниях', color: 'purple' },
+    { icon: 'RefreshCw', label: 'Выпустить обновление', desc: 'Опубликовать новую версию дистрибутива', color: 'green' },
+    { icon: 'FileText', label: 'Редактировать документы', desc: 'Загрузить новые версии PDF-документации', color: 'green' },
+  ];
+
+  return (
+    <div className="min-h-screen pt-20 px-6 pb-12">
+      <div className="max-w-5xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h2 className="font-orbitron text-xl font-bold neon-text-cyan tracking-widest mb-1">ПАНЕЛЬ УПРАВЛЕНИЯ</h2>
+            <div className="flex items-center gap-3">
+              <div className="h-px w-16" style={{ background: 'linear-gradient(90deg, var(--neon-cyan), transparent)' }} />
+              <span className="font-roboto text-xs" style={{ color: 'rgba(0,255,255,0.4)' }}>NeuroBuilder Pro · Администратор</span>
+            </div>
+          </div>
+          <button onClick={onLogout}
+            className="flex items-center gap-2 px-4 py-2 font-orbitron text-xs tracking-wider transition-all duration-200"
+            style={{ border: '1px solid rgba(255,60,60,0.35)', color: 'rgba(255,100,100,0.8)', borderRadius: 2 }}
+          >
+            <Icon name="LogOut" size={12} /> ВЫЙТИ
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-8">
+          {stats.map(s => (
+            <div key={s.label} className="card-cyber p-4 text-center" style={{ borderRadius: 2 }}>
+              <Icon name={s.icon} size={18} className={`mx-auto mb-2 ${s.color === 'cyan' ? 'neon-text-cyan' : s.color === 'purple' ? 'neon-text-purple' : ''}`} style={s.color === 'green' ? { color: 'var(--neon-green)' } : {}} />
+              <div className="font-orbitron text-lg font-black mb-0.5" style={{ color: s.color === 'cyan' ? 'var(--neon-cyan)' : s.color === 'purple' ? 'var(--neon-purple)' : 'var(--neon-green)' }}>{s.value}</div>
+              <div className="font-mono-custom" style={{ color: 'rgba(0,255,255,0.35)', fontSize: '0.6rem' }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card-cyber p-5 mb-6" style={{ borderRadius: 2 }}>
+          <div className="font-mono-custom text-xs mb-4" style={{ color: 'rgba(0,255,255,0.4)' }}>// ДЕЙСТВИЯ</div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {actions.map(a => (
+              <button key={a.label}
+                className="flex items-start gap-3 p-4 text-left transition-all duration-200 group"
+                style={{ background: 'rgba(0,0,0,0.25)', border: `1px solid ${a.color === 'cyan' ? 'rgba(0,255,255,0.12)' : a.color === 'purple' ? 'rgba(191,0,255,0.12)' : 'rgba(0,255,136,0.12)'}`, borderRadius: 2 }}
+                onMouseEnter={e => (e.currentTarget.style.border = `1px solid ${a.color === 'cyan' ? 'rgba(0,255,255,0.35)' : a.color === 'purple' ? 'rgba(191,0,255,0.35)' : 'rgba(0,255,136,0.35)'}`)}
+                onMouseLeave={e => (e.currentTarget.style.border = `1px solid ${a.color === 'cyan' ? 'rgba(0,255,255,0.12)' : a.color === 'purple' ? 'rgba(191,0,255,0.12)' : 'rgba(0,255,136,0.12)'}`)}
+              >
+                <div className="w-8 h-8 flex-shrink-0 flex items-center justify-center mt-0.5" style={{ background: `rgba(${a.color === 'cyan' ? '0,255,255' : a.color === 'purple' ? '191,0,255' : '0,255,136'},0.07)`, border: `1px solid rgba(${a.color === 'cyan' ? '0,255,255' : a.color === 'purple' ? '191,0,255' : '0,255,136'},0.2)`, borderRadius: 2 }}>
+                  <Icon name={a.icon} size={14} style={{ color: a.color === 'cyan' ? 'var(--neon-cyan)' : a.color === 'purple' ? 'var(--neon-purple)' : 'var(--neon-green)' }} />
+                </div>
+                <div>
+                  <div className="font-orbitron text-xs font-bold mb-1" style={{ color: 'rgba(180,220,220,0.85)' }}>{a.label}</div>
+                  <div className="font-roboto text-xs" style={{ color: 'rgba(180,220,220,0.4)' }}>{a.desc}</div>
+                </div>
+                <Icon name="ArrowRight" size={12} className="ml-auto flex-shrink-0 self-center" style={{ color: 'rgba(0,255,255,0.25)' }} />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="card-cyber p-5" style={{ borderRadius: 2 }}>
+          <div className="font-mono-custom text-xs mb-4" style={{ color: 'rgba(0,255,255,0.4)' }}>// СИСТЕМНЫЙ ЖУРНАЛ</div>
+          <div className="font-mono-custom text-xs space-y-1.5" style={{ lineHeight: '1.6' }}>
+            {[
+              { time: '2026-04-26 10:00:01', msg: 'NeuroBuilder Pro v2026.1.0 — сборка завершена', c: 'var(--neon-green)' },
+              { time: '2026-04-26 10:00:05', msg: 'Учредитель: Николаев В.В. — лицензия активна', c: 'var(--neon-cyan)' },
+              { time: '2026-04-26 10:00:08', msg: 'Модуль ФРИА «Алиса» — подключён', c: 'var(--neon-cyan)' },
+              { time: '2026-04-26 10:00:12', msg: 'Интеграции: GitHub, GitLab, VS Code — OK', c: 'var(--neon-cyan)' },
+              { time: '2026-04-26 10:00:15', msg: 'Система готова к работе', c: 'var(--neon-green)' },
+            ].map((log, i) => (
+              <div key={i} className="flex items-start gap-3">
+                <span style={{ color: 'rgba(0,255,255,0.25)', flexShrink: 0 }}>{log.time}</span>
+                <span style={{ color: log.c }}>{log.msg}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── ADMIN SECTION ────────────────────────────────────────────────────────────
+function AdminSection() {
+  const [token, setToken] = useState<string | null>(() => sessionStorage.getItem('admin_token'));
+
+  const logout = () => {
+    sessionStorage.removeItem('admin_token');
+    setToken(null);
+  };
+
+  if (!token) return <AdminLogin onSuccess={setToken} />;
+  return <AdminPanel onLogout={logout} />;
+}
+
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
 function SectionHeader({ title, sub }: { title: string; sub: string }) {
   return (
@@ -835,6 +1047,7 @@ const Index = () => {
       {active === 'docs' && <DocsSection />}
       {active === 'requirements' && <RequirementsSection />}
       {active === 'troubleshoot' && <TroubleshootSection />}
+      {active === 'admin' && <AdminSection />}
     </div>
   );
 };
