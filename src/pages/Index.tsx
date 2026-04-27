@@ -326,15 +326,21 @@ function HomeSection({ setActive }: { setActive: (s: Section) => void }) {
           Поддержка Windows, Linux и macOS. Интеграция с GitHub, GitLab и фондом ФРИА «Алиса».
         </p>
 
-        <div className="flex items-center justify-center gap-3 flex-wrap">
+        <div className="flex items-center justify-center gap-3 flex-wrap mb-4">
+          <a href="/builder" className="neon-btn font-orbitron tracking-widest flex items-center gap-2 px-7 py-3 text-xs"
+            style={{ borderRadius: 2, background: 'linear-gradient(135deg,rgba(0,255,255,0.18),rgba(191,0,255,0.18))', border: '1px solid var(--neon-cyan)', color: 'var(--neon-cyan)', boxShadow: '0 0 24px rgba(0,255,255,0.25)', textDecoration: 'none' }}>
+            <Icon name="Layout" size={14} /> ОТКРЫТЬ КОНСТРУКТОР
+          </a>
           <button onClick={() => setActive('download')} className="neon-btn neon-btn-primary px-7 py-3 text-xs font-orbitron tracking-widest flex items-center gap-2" style={{ borderRadius: 2 }}>
             <Icon name="Download" size={14} /> СКАЧАТЬ v2026.1.0
           </button>
-          <button onClick={() => setActive('install')} className="neon-btn px-7 py-3 text-xs flex items-center gap-2" style={{ borderRadius: 2 }}>
-            <Icon name="Terminal" size={14} /> ИНСТРУКЦИЯ ПО УСТАНОВКЕ
+        </div>
+        <div className="flex items-center justify-center gap-3 flex-wrap">
+          <button onClick={() => setActive('install')} className="neon-btn px-6 py-2.5 text-xs flex items-center gap-2" style={{ borderRadius: 2 }}>
+            <Icon name="Terminal" size={13} /> УСТАНОВКА
           </button>
-          <button onClick={() => setActive('docs')} className="neon-btn neon-btn-purple px-7 py-3 text-xs flex items-center gap-2" style={{ borderRadius: 2 }}>
-            <Icon name="FileText" size={14} /> ДОКУМЕНТАЦИЯ
+          <button onClick={() => setActive('docs')} className="neon-btn neon-btn-purple px-6 py-2.5 text-xs flex items-center gap-2" style={{ borderRadius: 2 }}>
+            <Icon name="FileText" size={13} /> ДОКУМЕНТАЦИЯ
           </button>
         </div>
       </div>
